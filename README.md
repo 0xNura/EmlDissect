@@ -1,6 +1,6 @@
 # EmlDissect
 
-> .NET 8.0+ | C# | DFIR / Blue Team | GNU GPLv3
+> .NET 8.0+ | C# | DFIR - Blue Team | GNU GPLv3
 
 ---
 
