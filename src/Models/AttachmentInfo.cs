@@ -1,5 +1,8 @@
 namespace EmlDissect.Models;
 
+/// <summary>
+/// Metadata and hashes for an email attachment processed in memory.
+/// </summary>
 public sealed class AttachmentInfo
 {
     public string Filename { get; set; } = string.Empty;

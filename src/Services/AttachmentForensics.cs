@@ -6,6 +6,9 @@ using MimeKit;
 
 namespace EmlDissect.Services;
 
+/// <summary>
+/// Metadata for an attachment safely written to a quarantine directory.
+/// </summary>
 public sealed record QuarantinedAttachmentResult(
     int PartIndex,
     string OriginalFilename,
@@ -14,6 +17,11 @@ public sealed record QuarantinedAttachmentResult(
     string Sha256
 );
 
+/// <summary>
+/// Analyzes email attachments strictly in memory: computes MD5, SHA-1, and SHA-256
+/// simultaneously, validates magic bytes against declared extensions, and supports
+/// explicit quarantined extraction by 1-based attachment index.
+/// </summary>
 public sealed class AttachmentForensics
 {
     private static readonly HashSet<string> WindowsReservedNames = new(StringComparer.OrdinalIgnoreCase)
@@ -30,6 +38,9 @@ public sealed class AttachmentForensics
         bool IsEmbeddedMessage
     );
 
+    /// <summary>
+    /// Recursively inspects all attachments in a MimeMessage without writing payloads to disk.
+    /// </summary>
     public async Task<List<AttachmentInfo>> AnalyzeAttachmentsAsync(
         MimeMessage message,
         CancellationToken cancellationToken = default)
@@ -54,6 +65,10 @@ public sealed class AttachmentForensics
         return results;
     }
 
+    /// <summary>
+    /// Extracts a single attachment by its 1-based index into <paramref name="outputDirectory"/>,
+    /// sanitizing the filename and appending ".quarantine" so it cannot be executed directly.
+    /// </summary>
     public async Task<QuarantinedAttachmentResult> ExtractAttachmentToQuarantineAsync(
         MimeMessage message,
         int oneBasedPartIndex,
@@ -189,6 +204,7 @@ public sealed class AttachmentForensics
             return fallback;
         }
 
+        // Normalize both Windows and POSIX separators before extracting the leaf name to defeat traversal.
         string[] segments = rawFilename.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
         string leaf = segments.Length > 0 ? segments[^1] : string.Empty;
 
@@ -276,6 +292,9 @@ public sealed class AttachmentForensics
         };
     }
 
+    /// <summary>
+    /// Computes MD5, SHA-1, and SHA-256 in a single pass over the in-memory payload.
+    /// </summary>
     public static (string Md5, string Sha1, string Sha256) ComputeHashesSimultaneously(ReadOnlySpan<byte> data)
     {
         using var md5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);

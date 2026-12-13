@@ -1,5 +1,8 @@
 namespace EmlDissect.Models;
 
+/// <summary>
+/// Geolocation and ASN metadata returned from ipinfo.io.
+/// </summary>
 public sealed class IpInfoResult
 {
     public string Ip { get; set; } = string.Empty;
@@ -15,6 +18,9 @@ public sealed class IpInfoResult
     public string? Error { get; set; }
 }
 
+/// <summary>
+/// IP reputation data returned from AbuseIPDB API v2.
+/// </summary>
 public sealed class AbuseIpDbResult
 {
     public string IpAddress { get; set; } = string.Empty;
@@ -31,6 +37,9 @@ public sealed class AbuseIpDbResult
     public string? Error { get; set; }
 }
 
+/// <summary>
+/// File hash scan statistics returned from VirusTotal API v3.
+/// </summary>
 public sealed class VirusTotalFileResult
 {
     public string Sha256 { get; set; } = string.Empty;
@@ -46,6 +55,9 @@ public sealed class VirusTotalFileResult
     public string? Error { get; set; }
 }
 
+/// <summary>
+/// URL scan statistics returned from VirusTotal API v3.
+/// </summary>
 public sealed class VirusTotalUrlResult
 {
     public string Url { get; set; } = string.Empty;

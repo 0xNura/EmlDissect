@@ -11,6 +11,10 @@ using Google.Apis.Sheets.v4.Data;
 
 namespace EmlDissect.Services;
 
+/// <summary>
+/// Exports ForensicReport data to formatted JSON, SIEM/Excel-friendly CSV,
+/// and Google Sheets (via Google Sheets API v4 Service Account or configurable Webhook).
+/// </summary>
 public sealed class ReportExporterService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -51,6 +55,9 @@ public sealed class ReportExporterService
         _httpClient = httpClient;
     }
 
+    /// <summary>
+    /// Exports the full ForensicReport object as indented JSON.
+    /// </summary>
     public async Task ExportJsonAsync(
         ForensicReport report,
         string outputPath,
@@ -61,6 +68,9 @@ public sealed class ReportExporterService
         await File.WriteAllTextAsync(outputPath, json, Encoding.UTF8, cancellationToken);
     }
 
+    /// <summary>
+    /// Exports a batch of ForensicReport objects as an indented JSON array.
+    /// </summary>
     public async Task ExportJsonAsync(
         IReadOnlyList<ForensicReport> reports,
         string outputPath,
@@ -71,6 +81,9 @@ public sealed class ReportExporterService
         await File.WriteAllTextAsync(outputPath, json, Encoding.UTF8, cancellationToken);
     }
 
+    /// <summary>
+    /// Exports a flattened summary row suitable for Excel or SIEM ingestion.
+    /// </summary>
     public Task ExportCsvAsync(
         ForensicReport report,
         string outputPath,
@@ -79,6 +92,9 @@ public sealed class ReportExporterService
         return ExportCsvAsync(new[] { report }, outputPath, cancellationToken);
     }
 
+    /// <summary>
+    /// Exports a batch of flattened summary rows (one row per email) as CSV.
+    /// </summary>
     public async Task ExportCsvAsync(
         IReadOnlyList<ForensicReport> reports,
         string outputPath,
@@ -98,6 +114,10 @@ public sealed class ReportExporterService
         await File.WriteAllTextAsync(outputPath, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), cancellationToken);
     }
 
+    /// <summary>
+    /// Appends the flattened forensic analysis row to a Google Sheet using either
+    /// Google Sheets API v4 (GOOGLE_APPLICATION_CREDENTIALS) or a Webhook URL (GSHEET_WEBHOOK_URL).
+    /// </summary>
     public Task<string> ExportGoogleSheetAsync(
         ForensicReport report,
         string spreadsheetId,
@@ -108,6 +128,10 @@ public sealed class ReportExporterService
         return ExportGoogleSheetAsync(new[] { report }, spreadsheetId, sheetRange, webhookUrl, cancellationToken);
     }
 
+    /// <summary>
+    /// Appends one flattened row per analyzed email to a Google Sheet using either
+    /// Google Sheets API v4 (GOOGLE_APPLICATION_CREDENTIALS) or a Webhook URL (GSHEET_WEBHOOK_URL).
+    /// </summary>
     public async Task<string> ExportGoogleSheetAsync(
         IReadOnlyList<ForensicReport> reports,
         string spreadsheetId,
@@ -127,6 +151,7 @@ public sealed class ReportExporterService
 
         string? credentialsPath = Environment.GetEnvironmentVariable("GOOGLE_APPLICATION_CREDENTIALS")?.Trim();
 
+        // If an explicit webhook URL is passed or credentials are not set while a webhook env var exists, use Webhook POST.
         if (!string.IsNullOrWhiteSpace(webhookUrl) ||
             (string.IsNullOrWhiteSpace(credentialsPath) && !string.IsNullOrWhiteSpace(effectiveWebhook)))
         {

@@ -6,6 +6,9 @@ using MimeKit.Utils;
 
 namespace EmlDissect.Services;
 
+/// <summary>
+/// Intermediate output produced by <see cref="EmailParserService"/> for downstream IOC and attachment analysis.
+/// </summary>
 public sealed class ParsedEmailContext
 {
     public required MimeMessage Message { get; init; }
@@ -19,6 +22,10 @@ public sealed class ParsedEmailContext
 
 public sealed record HtmlAnchorLink(string Href, string AnchorText);
 
+/// <summary>
+/// Safely parses .eml files in memory using MimeKit, extracting headers, chronological routing hops,
+/// authentication results, spoofing anomalies, and HTML anchor links.
+/// </summary>
 public sealed partial class EmailParserService
 {
     [GeneratedRegex(@"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b", RegexOptions.Compiled)]
@@ -48,6 +55,9 @@ public sealed partial class EmailParserService
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@(?<domain>[A-Za-z0-9.-]+\.[A-Za-z]{2,})", RegexOptions.Compiled)]
     private static partial Regex EmailAddressRegex();
 
+    /// <summary>
+    /// Parses an .eml file stream entirely in memory without writing temporary files.
+    /// </summary>
     public async Task<ParsedEmailContext> ParseAsync(Stream emlStream, CancellationToken cancellationToken = default)
     {
         MimeMessage message = await MimeMessage.LoadAsync(emlStream, cancellationToken);
@@ -75,6 +85,7 @@ public sealed partial class EmailParserService
         headerInfo.Cc.AddRange(message.Cc.Mailboxes.Select(m => FormatMailbox(m)));
         headerInfo.ReplyTo.AddRange(message.ReplyTo.Mailboxes.Select(m => m.Address));
 
+        // 1. Parse Received headers chronologically (bottom-to-top)
         List<string> rawReceived = message.Headers
             .Where(h => h.Field.Equals("Received", StringComparison.OrdinalIgnoreCase))
             .Select(h => h.Value)
@@ -82,6 +93,7 @@ public sealed partial class EmailParserService
 
         headerInfo.RoutingHops = ParseRoutingHops(rawReceived);
 
+        // 2. Parse Authentication-Results / ARC-Authentication-Results / Received-SPF
         List<string> rawAuth = message.Headers
             .Where(h =>
                 h.Field.Equals("Authentication-Results", StringComparison.OrdinalIgnoreCase) ||
@@ -92,8 +104,10 @@ public sealed partial class EmailParserService
 
         headerInfo.Authentication = ParseAuthenticationResults(message.Headers, rawAuth);
 
+        // 3. Detect spoofing anomalies
         DetectSpoofingAnomalies(headerInfo);
 
+        // 4. Extract text/html bodies and HTML <a href> links
         string textBody = message.TextBody ?? string.Empty;
         string htmlBody = message.HtmlBody ?? string.Empty;
         List<HtmlAnchorLink> htmlLinks = ExtractHtmlLinks(htmlBody);
@@ -118,6 +132,7 @@ public sealed partial class EmailParserService
             return hops;
         }
 
+        // Reverse so Hop 1 is the earliest (originating) relay at the bottom of the header block.
         var chronological = topToBottomReceived.AsEnumerable().Reverse().ToList();
         DateTimeOffset? previousTimestamp = null;
 
@@ -156,6 +171,7 @@ public sealed partial class EmailParserService
                 }
             }
 
+            // Timestamp usually follows the final semicolon in a Received header.
             int lastSemicolon = raw.LastIndexOf(';');
             if (lastSemicolon >= 0 && lastSemicolon < raw.Length - 1)
             {
@@ -232,6 +248,7 @@ public sealed partial class EmailParserService
             }
         }
 
+        // Fallback to Received-SPF if Authentication-Results lacked SPF status
         if (summary.SpfStatus == "none")
         {
             string? receivedSpf = headers["Received-SPF"];
@@ -277,6 +294,7 @@ public sealed partial class EmailParserService
             }
         }
 
+        // Display name spoofing: e.g. Display Name contains an email from another domain
         if (!string.IsNullOrWhiteSpace(info.FromDisplayName) && !string.IsNullOrEmpty(fromDomain))
         {
             Match embeddedEmail = EmailAddressRegex().Match(info.FromDisplayName);
@@ -373,6 +391,7 @@ public sealed partial class EmailParserService
             return true;
         }
 
+        // Allow exact parent/subdomain relationship (e.g. bounce.company.com vs company.com)
         return a.EndsWith("." + b, StringComparison.Ordinal) ||
                b.EndsWith("." + a, StringComparison.Ordinal);
     }

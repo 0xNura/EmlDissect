@@ -1,5 +1,8 @@
 namespace EmlDissect.Models;
 
+/// <summary>
+/// Root report model containing all extracted data for an analyzed .eml file.
+/// </summary>
 public sealed class ForensicReport
 {
     public string ToolName { get; set; } = "EmlDissect";
@@ -16,6 +19,9 @@ public sealed class ForensicReport
     public List<SecurityWarning> SecurityWarnings { get; set; } = new();
 }
 
+/// <summary>
+/// Security warning or spoofing anomaly flagged during analysis.
+/// </summary>
 public sealed class SecurityWarning
 {
     public WarningSeverity Severity { get; set; } = WarningSeverity.Info;

@@ -7,6 +7,10 @@ using EmlDissect.Utils;
 
 namespace EmlDissect.Services;
 
+/// <summary>
+/// Enriches extracted hashes, URLs, and public IPv4 addresses using VirusTotal API v3
+/// (with free-tier 4 req/min rate limiting) and AbuseIPDB API v2.
+/// </summary>
 public sealed class ThreatIntelService
 {
     private const int VtMaxRequestsPerWindow = 4;
@@ -28,6 +32,9 @@ public sealed class ThreatIntelService
     public bool HasVirusTotalKey => !string.IsNullOrEmpty(_vtApiKey);
     public bool HasAbuseIpDbKey => !string.IsNullOrEmpty(_abuseIpDbKey);
 
+    /// <summary>
+    /// Queries VirusTotal API v3 for a file's SHA-256 hash.
+    /// </summary>
     public async Task<VirusTotalFileResult> LookupFileHashAsync(
         string sha256,
         Action<string>? onStatus = null,
@@ -106,6 +113,9 @@ public sealed class ThreatIntelService
         return result;
     }
 
+    /// <summary>
+    /// Queries VirusTotal API v3 for a URL using its unpadded Base64URL identifier.
+    /// </summary>
     public async Task<VirusTotalUrlResult> LookupUrlAsync(
         string rawUrl,
         Action<string>? onStatus = null,
@@ -176,6 +186,9 @@ public sealed class ThreatIntelService
         return result;
     }
 
+    /// <summary>
+    /// Queries AbuseIPDB API v2 for IP reputation, abuse confidence score, and report count.
+    /// </summary>
     public async Task<AbuseIpDbResult> LookupAbuseIpDbAsync(
         string ipAddress,
         CancellationToken cancellationToken = default)
@@ -251,6 +264,9 @@ public sealed class ThreatIntelService
         return result;
     }
 
+    /// <summary>
+    /// Enforces VirusTotal free-tier rate limit (4 requests / minute) and retries once on HTTP 429.
+    /// </summary>
     private async Task<(HttpStatusCode Status, string Body, string? Error)> SendVirusTotalGetAsync(
         string url,
         Action<string>? onStatus,
