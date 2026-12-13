@@ -1,8 +1,5 @@
 namespace EmlDissect.Models;
 
-/// <summary>
-/// Extracted email envelope headers, chronological relay hops, and authentication statuses.
-/// </summary>
 public sealed class EmailHeaderInfo
 {
     public string From { get; set; } = string.Empty;
@@ -19,18 +16,12 @@ public sealed class EmailHeaderInfo
     public string? XOriginatingIp { get; set; }
     public string? XMailer { get; set; }
 
-    /// <summary>
-    /// Chronological list of mail relay hops ordered from originating sender (Hop 1) to final recipient.
-    /// </summary>
     public List<RoutingHop> RoutingHops { get; set; } = new();
 
     public AuthenticationSummary Authentication { get; set; } = new();
     public List<string> SpoofingIndicators { get; set; } = new();
 }
 
-/// <summary>
-/// Single parsed Received header hop in chronological order.
-/// </summary>
 public sealed class RoutingHop
 {
     public int HopNumber { get; set; }
@@ -44,9 +35,6 @@ public sealed class RoutingHop
     public string RawHeader { get; set; } = string.Empty;
 }
 
-/// <summary>
-/// Parsed SPF, DKIM, and DMARC verification results from Authentication-Results / Received-SPF headers.
-/// </summary>
 public sealed class AuthenticationSummary
 {
     public string SpfStatus { get; set; } = "none";

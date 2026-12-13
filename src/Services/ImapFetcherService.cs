@@ -9,9 +9,6 @@ using MimeKit;
 
 namespace EmlDissect.Services;
 
-/// <summary>
-/// Filter and output options for bulk IMAP email acquisition.
-/// </summary>
 public sealed class ImapFetchOptions
 {
     public required string OutputDirectory { get; init; }
@@ -23,9 +20,6 @@ public sealed class ImapFetchOptions
     public int Limit { get; init; } = 50;
 }
 
-/// <summary>
-/// Metadata describing a raw .eml file saved by <see cref="ImapFetcherService"/>.
-/// </summary>
 public sealed record FetchedEmailFile(
     uint Uid,
     string FilePath,
@@ -34,9 +28,6 @@ public sealed record FetchedEmailFile(
     DateTimeOffset DateUtc
 );
 
-/// <summary>
-/// Summary returned after completing an IMAP fetch run.
-/// </summary>
 public sealed record ImapFetchResult(
     string Host,
     int Port,
@@ -45,17 +36,10 @@ public sealed record ImapFetchResult(
     IReadOnlyList<FetchedEmailFile> DownloadedFiles
 );
 
-/// <summary>
-/// Connects to an IMAP mailbox over SSL/TLS using credentials from environment variables
-/// and downloads matching raw messages as .eml files into a local quarantine directory.
-/// </summary>
 public sealed class ImapFetcherService
 {
     private const int DefaultImapPort = 993;
 
-    /// <summary>
-    /// Fetches matching emails via IMAP and writes each raw message as an .eml file.
-    /// </summary>
     public async Task<ImapFetchResult> FetchAsync(
         ImapFetchOptions options,
         Action<string>? onProgress = null,
@@ -201,7 +185,6 @@ public sealed class ImapFetcherService
                 }
                 catch
                 {
-                    // Best-effort cleanup on disconnect.
                 }
             }
 
@@ -213,7 +196,6 @@ public sealed class ImapFetcherService
                 }
                 catch
                 {
-                    // Best-effort cleanup on disconnect.
                 }
             }
         }

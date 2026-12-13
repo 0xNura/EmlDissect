@@ -2,9 +2,6 @@ using System.Text;
 
 namespace EmlDissect.Utils;
 
-/// <summary>
-/// Result of inspecting an attachment's file signature (magic bytes) against its declared filename extension.
-/// </summary>
 public sealed record MagicBytesInspectionResult(
     string MagicBytesHex,
     string DetectedFileType,
@@ -13,9 +10,6 @@ public sealed record MagicBytesInspectionResult(
     bool IsHighRiskExtension
 );
 
-/// <summary>
-/// Compares file magic bytes against declared extensions to detect extension spoofing.
-/// </summary>
 public static class MagicBytesChecker
 {
     private sealed record MagicSignature(
@@ -60,9 +54,6 @@ public static class MagicBytesChecker
         ".svg", ".docm", ".xlsm", ".pptm", ".jar", ".one"
     };
 
-    /// <summary>
-    /// Inspects the leading bytes of an attachment and checks for extension spoofing.
-    /// </summary>
     public static MagicBytesInspectionResult Inspect(
         ReadOnlySpan<byte> data,
         string filename,
@@ -81,7 +72,6 @@ public static class MagicBytesChecker
             return new MagicBytesInspectionResult(magicHex, "Empty File", false, null, isHighRiskExt);
         }
 
-        // 1. Check exact binary signatures
         foreach (MagicSignature sig in Signatures)
         {
             if (data.Length >= sig.Bytes.Length && data[..sig.Bytes.Length].SequenceEqual(sig.Bytes))
@@ -113,7 +103,6 @@ public static class MagicBytesChecker
             }
         }
 
-        // 2. Check text-based signatures (e.g., HTML smuggling or scripts disguised as .pdf/.jpg/.doc)
         string textProbe = DecodeAsciiProbe(data[..Math.Min(data.Length, 512)]).TrimStart();
         if (LooksLikeHtmlOrSvg(textProbe))
         {
@@ -150,7 +139,6 @@ public static class MagicBytesChecker
                 true);
         }
 
-        // 3. Fallback: check whether content appears to be plain ASCII/UTF-8 text vs unknown binary
         string fallbackType = IsLikelyPlainText(data[..Math.Min(data.Length, 256)])
             ? "Plain Text / UTF-8"
             : "Unknown Binary Format";
@@ -170,7 +158,6 @@ public static class MagicBytesChecker
 
     private static string DecodeAsciiProbe(ReadOnlySpan<byte> slice)
     {
-        // Strip UTF-8 BOM if present
         if (slice.Length >= 3 && slice[0] == 0xEF && slice[1] == 0xBB && slice[2] == 0xBF)
         {
             slice = slice[3..];

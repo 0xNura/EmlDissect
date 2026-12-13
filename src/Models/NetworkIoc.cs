@@ -1,8 +1,5 @@
 namespace EmlDissect.Models;
 
-/// <summary>
-/// Container for all extracted IPv4 addresses, URLs, and domains.
-/// </summary>
 public sealed class NetworkIocCollection
 {
     public List<ExtractedIp> IpAddresses { get; set; } = new();
@@ -10,9 +7,6 @@ public sealed class NetworkIocCollection
     public List<string> DefangedDomains { get; set; } = new();
 }
 
-/// <summary>
-/// Extracted IPv4 address with defanged string and optional threat intel data.
-/// </summary>
 public sealed class ExtractedIp
 {
     public string RawIp { get; set; } = string.Empty;
@@ -24,9 +18,6 @@ public sealed class ExtractedIp
     public AbuseIpDbResult? AbuseIpDb { get; set; }
 }
 
-/// <summary>
-/// Extracted URL with defanged string, anchor mismatch flag, and VirusTotal data.
-/// </summary>
 public sealed class ExtractedUrl
 {
     public string RawUrl { get; set; } = string.Empty;

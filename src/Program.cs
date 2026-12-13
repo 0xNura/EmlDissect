@@ -6,9 +6,6 @@ using EmlDissect.Utils;
 
 namespace EmlDissect;
 
-/// <summary>
-/// CLI entry point and argument parsing.
-/// </summary>
 public static class Program
 {
     private const string ToolVersion = "1.1.0";
@@ -360,16 +357,13 @@ public static class Program
         byte[] rawEmlBytes = await File.ReadAllBytesAsync(emlPath, cancellationToken);
         string fileSha256 = Convert.ToHexString(SHA256.HashData(rawEmlBytes)).ToLowerInvariant();
 
-        // 1. Parse headers, routing hops, authentication, and HTML links in memory
         var emailParser = new EmailParserService();
         using var emlStream = new MemoryStream(rawEmlBytes, writable: false);
         ParsedEmailContext parsed = await emailParser.ParseAsync(emlStream, cancellationToken);
 
-        // 2. Extract and defang network IOCs
         var iocExtractor = new IocExtractorService();
         NetworkIocCollection networkIocs = iocExtractor.Extract(parsed, options.IncludePrivateIps);
 
-        // 3. Analyze attachments strictly in memory
         List<AttachmentInfo> attachments = await attachmentForensics.AnalyzeAttachmentsAsync(parsed.Message, cancellationToken);
 
         var report = new ForensicReport
@@ -444,7 +438,6 @@ public static class Program
     {
         List<SecurityWarning> warnings = report.SecurityWarnings;
 
-        // Spoofing indicators from headers
         foreach (string indicator in report.Headers.SpoofingIndicators)
         {
             warnings.Add(new SecurityWarning
@@ -458,13 +451,11 @@ public static class Program
             });
         }
 
-        // Authentication failures
         AuthenticationSummary auth = report.Headers.Authentication;
         AddAuthWarningIfBad(warnings, "SPF", auth.SpfStatus);
         AddAuthWarningIfBad(warnings, "DKIM", auth.DkimStatus);
         AddAuthWarningIfBad(warnings, "DMARC", auth.DmarcStatus);
 
-        // Anchor text mismatches
         foreach (ExtractedUrl url in report.NetworkIocs.Urls.Where(u => u.HasAnchorMismatch))
         {
             warnings.Add(new SecurityWarning
@@ -475,7 +466,6 @@ public static class Program
             });
         }
 
-        // Attachment extension spoofing & dangerous types
         foreach (AttachmentInfo att in report.Attachments)
         {
             if (att.IsExtensionSpoofed)
@@ -509,7 +499,6 @@ public static class Program
             }
         }
 
-        // URL VirusTotal detections
         foreach (ExtractedUrl url in report.NetworkIocs.Urls)
         {
             if (url.VirusTotal is { Found: true } vt && (vt.Malicious > 0 || vt.Suspicious > 0))
@@ -523,7 +512,6 @@ public static class Program
             }
         }
 
-        // AbuseIPDB high-confidence IPs
         foreach (ExtractedIp ip in report.NetworkIocs.IpAddresses)
         {
             if (ip.AbuseIpDb is { Error: null } abuse && abuse.AbuseConfidenceScore >= 50)
@@ -777,7 +765,6 @@ public static class Program
     {
         Console.WriteLine();
 
-        // 1. Headers & Envelope
         PrintSectionHeader("1. HEADERS & ENVELOPE METADATA");
         EmailHeaderInfo h = report.Headers;
         PrintKvTable(new (string Key, string Value, ConsoleColor? Color)[]
@@ -796,7 +783,6 @@ public static class Program
             ("X-Mailer", h.XMailer ?? "(none)", ConsoleColor.Gray)
         });
 
-        // Routing Hops
         PrintSectionHeader("2. ROUTING HOPS (CHRONOLOGICAL: ORIGIN -> DESTINATION)");
         if (h.RoutingHops.Count == 0)
         {
@@ -831,7 +817,6 @@ public static class Program
                 hopRows);
         }
 
-        // 3. Authentication
         PrintSectionHeader("3. AUTHENTICATION RESULTS (SPF / DKIM / DMARC)");
         AuthenticationSummary auth = h.Authentication;
         PrintKvTable(new (string Key, string Value, ConsoleColor? Color)[]
@@ -841,7 +826,6 @@ public static class Program
             ("DMARC", FormatAuthLine(auth.DmarcStatus, auth.DmarcDetails), GetAuthColor(auth.DmarcStatus))
         });
 
-        // 4. Network IOCs + IPinfo / AbuseIPDB / VirusTotal
         PrintSectionHeader("4. NETWORK IOCs (DEFANGED) & THREAT INTELLIGENCE");
         if (intelNotices.Count > 0)
         {
@@ -928,7 +912,6 @@ public static class Program
             }
         }
 
-        // 5. Attachment Forensics
         PrintSectionHeader("5. ATTACHMENT FORENSICS (IN-MEMORY)");
         if (report.Attachments.Count == 0)
         {
@@ -967,7 +950,6 @@ public static class Program
             }
         }
 
-        // 6. Security Warnings
         PrintSectionHeader("6. SECURITY WARNINGS & SPOOFING ANOMALIES");
         if (report.SecurityWarnings.Count == 0)
         {

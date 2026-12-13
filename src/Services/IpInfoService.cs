@@ -5,10 +5,6 @@ using EmlDissect.Models;
 
 namespace EmlDissect.Services;
 
-/// <summary>
-/// Queries ipinfo.io for geolocation, ISP, and ASN metadata for public IPv4 addresses.
-/// Supports optional IPINFO_TOKEN environment variable for higher rate limits.
-/// </summary>
 public sealed class IpInfoService
 {
     private readonly HttpClient _httpClient;
@@ -22,9 +18,6 @@ public sealed class IpInfoService
 
     public bool HasToken => !string.IsNullOrEmpty(_token);
 
-    /// <summary>
-    /// Enriches a single public IPv4 address via https://ipinfo.io/{ip}/json.
-    /// </summary>
     public async Task<IpInfoResult> LookupAsync(string ipAddress, CancellationToken cancellationToken = default)
     {
         var result = new IpInfoResult { Ip = ipAddress };

@@ -5,10 +5,6 @@ using EmlDissect.Utils;
 
 namespace EmlDissect.Services;
 
-/// <summary>
-/// Extracts IPv4 addresses, URLs, and domains from email headers and body content,
-/// applies private/loopback IP filtering, detects HTML anchor-text deception, and defangs all IOCs.
-/// </summary>
 public sealed partial class IocExtractorService
 {
     [GeneratedRegex(@"(?<![.\d])(?<ip>(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d))(?![.\d])", RegexOptions.Compiled)]
@@ -31,9 +27,6 @@ public sealed partial class IocExtractorService
         "http://ns.adobe.com/"
     };
 
-    /// <summary>
-    /// Extracts and defangs network IOCs from parsed headers, text body, and HTML body.
-    /// </summary>
     public NetworkIocCollection Extract(ParsedEmailContext context, bool includePrivateIps = false)
     {
         var ipMap = new Dictionary<string, ExtractedIp>(StringComparer.OrdinalIgnoreCase);
@@ -41,7 +34,6 @@ public sealed partial class IocExtractorService
         var seenUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var uniqueDomains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // 1. Extract IPs from Routing Hops
         foreach (RoutingHop hop in context.HeaderInfo.RoutingHops)
         {
             foreach (string ip in hop.IpAddresses)
@@ -50,7 +42,6 @@ public sealed partial class IocExtractorService
             }
         }
 
-        // 2. Extract IPs from X-Originating-IP & Authentication Headers
         if (!string.IsNullOrWhiteSpace(context.HeaderInfo.XOriginatingIp))
         {
             foreach (Match m in Ipv4Regex().Matches(context.HeaderInfo.XOriginatingIp))
@@ -67,7 +58,6 @@ public sealed partial class IocExtractorService
             }
         }
 
-        // 3. Extract IPs from Plain Text and HTML Body
         foreach (Match m in Ipv4Regex().Matches(context.TextBody))
         {
             AddIp(ipMap, m.Groups["ip"].Value, "PlainText Body", includePrivateIps);
@@ -78,7 +68,6 @@ public sealed partial class IocExtractorService
             AddIp(ipMap, m.Groups["ip"].Value, "HTML Body", includePrivateIps);
         }
 
-        // 4. Extract HTML <a href="..."> links first so anchor text mismatches are captured
         foreach (HtmlAnchorLink link in context.HtmlLinks)
         {
             string normalizedHref = NormalizeExtractedUrl(link.Href);
@@ -95,7 +84,6 @@ public sealed partial class IocExtractorService
             }
         }
 
-        // 5. Extract URLs from Plain Text Body
         foreach (Match m in UrlRegex().Matches(context.TextBody))
         {
             string url = NormalizeExtractedUrl(m.Groups["url"].Value);
@@ -112,7 +100,6 @@ public sealed partial class IocExtractorService
             }
         }
 
-        // 6. Extract remaining URLs from HTML Body (e.g., img src, form action, script src, inline text)
         foreach (Match m in UrlRegex().Matches(context.HtmlBody))
         {
             string url = NormalizeExtractedUrl(m.Groups["url"].Value);
@@ -195,7 +182,6 @@ public sealed partial class IocExtractorService
             AnchorText = string.IsNullOrWhiteSpace(anchorText) ? null : anchorText
         };
 
-        // Check for anchor text mismatch (e.g., anchor displays https://microsoft.com but href goes to evil.com)
         if (!string.IsNullOrWhiteSpace(anchorText) && !string.IsNullOrEmpty(domain))
         {
             string? displayedHost = ExtractHostFromAnchorText(anchorText);
@@ -271,9 +257,6 @@ public sealed partial class IocExtractorService
                b.EndsWith("." + a, StringComparison.Ordinal);
     }
 
-    /// <summary>
-    /// Returns true for RFC1918, loopback, link-local, CGNAT, multicast, and reserved IPv4 ranges.
-    /// </summary>
     public static bool IsPrivateOrReservedIpv4(IPAddress address)
     {
         byte[] bytes = address.GetAddressBytes();
